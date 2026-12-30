@@ -69,7 +69,7 @@ jobs:
       - run: npm test
 
   e2e:
-    name: E2E tests in Chromium
+    name: E2E tests in Chromium, Firefox and WebKit
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -78,8 +78,9 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      # The Chromium of the installed Playwright version, with its system libraries
-      - run: npx playwright install --with-deps chromium
+      # The package tests import both dist/index.js and dist/index.cjs.
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: failure()

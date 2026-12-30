@@ -12,7 +12,7 @@ npm install react-use-scroll-block
 
 ## Usage
 
-Pass the same `open` flag you use to show the drawer. Spread the returned props on the element you want people to scroll. You can keep your existing markup and ref.
+Pass the drawer’s open state to `enabled`. Spread the returned props on the scrollable element.
 
 ```tsx
 import { useScrollBlock } from 'react-use-scroll-block';
@@ -30,11 +30,11 @@ export const FilterDrawer = ({ open, children }: FilterDrawerProps) => {
 };
 ```
 
-The CSS gives the drawer room to scroll. The hook keeps scrolling from spilling onto the page when you reach either end. If your drawer only mounts while open, you can call `useScrollBlock()` without any options.
+Set a height limit and `overflow: auto` so the drawer can scroll. If it unmounts when closed, you can call `useScrollBlock()` without options.
 
-### What if the drawer opens a menu?
+### React portals
 
-You only need one hook. Import `createPortal` from `react-dom` and render the menu inside the drawer’s JSX. React still sends the menu’s events through the drawer, even when the menu appears elsewhere in the DOM.
+Use `createPortal` from `react-dom` to render a menu outside the drawer. It shares the drawer’s lock because it’s still a child in the React tree.
 
 ```tsx
 <aside {...scrollProps} hidden={!open} style={{ maxHeight: '60vh', overflow: 'auto' }}>
@@ -43,20 +43,18 @@ You only need one hook. Import `createPortal` from `react-dom` and render the me
 </aside>
 ```
 
-Here, `host` is the DOM element where the menu appears. If it sits outside the drawer, hiding the drawer won’t hide the menu. That’s why the example checks `open` before rendering the portal.
-
-The menu can scroll inside an external host while the host stays still. If the host sits inside the drawer, scrolling can continue up to the drawer’s edge.
+If `host` is outside the drawer, `hidden` won’t hide the menu. Render the portal only while the drawer is open.
 
 ## API
 
-| Option          | Default | When to use it                                                                     |
-| --------------- | ------- | ---------------------------------------------------------------------------------- |
-| `enabled`       | `true`  | Pass `false` to let the page scroll again while the panel stays mounted.           |
-| `hideScrollBar` | `false` | Set to `true` to hide the page scrollbar and block keyboard scrolling on the page. |
+| Option          | Default | Description                                                       |
+| --------------- | ------- | ----------------------------------------------------------------- |
+| `enabled`       | `true`  | Set to `false` to release this panel’s lock.                      |
+| `hideScrollBar` | `false` | Hide the page scrollbar and block keyboard scrolling on the page. |
 
-The hook returns two stable event handlers, `onWheelCapture` and `onTouchMoveCapture`. Attach both to the same DOM element. If you already handle either event, call both handlers so one doesn’t overwrite the other.
+`useScrollBlock` returns two stable handlers, `onWheelCapture` and `onTouchMoveCapture`. Attach both to the same element. If you already handle either event, call both functions.
 
-For TypeScript, import `UseScrollBlockOptions` for the options and `ScrollBlockProps` for the return value. Both ESM and CommonJS include type declarations.
+TypeScript users can import `UseScrollBlockOptions` and `ScrollBlockProps`.
 
 ### Hiding the page scrollbar
 
@@ -64,74 +62,59 @@ For TypeScript, import `UseScrollBlockOptions` for the options and `ScrollBlockP
 const scrollProps = useScrollBlock({ enabled: open, hideScrollBar: true });
 ```
 
-By default, you can still drag the page scrollbar or use the keyboard to scroll the page. Turn on `hideScrollBar` to block both while the panel is open. The panel keeps its own scrollbar.
-
-To keep content from jumping sideways, the hook reserves the space the vertical scrollbar occupied. It adds no extra space on short pages or when scrollbars float over the content.
+By default, you can still drag the page scrollbar or scroll the page with the keyboard. Set `hideScrollBar` to `true` to block both. The panel keeps its own scrollbar.
 
 <details>
-<summary>How this affects your layout and inline styles</summary>
+<summary>Layout and inline styles</summary>
 
-The hook sets `overflow: hidden` on whichever element controls page scrolling, `html` or `body`. It uses `scrollbar-gutter: stable` on `html` to reserve space and respects existing gutters, including `stable both-edges`.
+The hook sets `overflow: hidden` on `html` or `body`. If a vertical scrollbar takes up space, `scrollbar-gutter: stable` reserves its width. Existing gutters stay in place.
 
-Browsers without `scrollbar-gutter` support may shift content. A fixed panel sized with `100vw` can change width when a gutter appears. For a full-width panel, use `inset-inline: 0`. In horizontal writing modes, hiding a horizontal scrollbar can also change the available height.
+Browsers without gutter support may shift content. For a full-width fixed panel, use `inset-inline: 0` to avoid width changes with `100vw`. Hiding a horizontal scrollbar can change the available height.
 
-When the last panel that hides the scrollbar closes, the hook restores the original values and priorities of the inline properties it managed. That overwrites any changes you made to those properties during the lock. Other inline styles keep their latest values.
+On release, the hook restores the inline properties it changed, including their priorities. Edits to those properties during the lock are lost. Other styles stay untouched.
 
-If you use `overflow: var(...)`, the browser may hide the value of one axis. The hook uses logical overflow properties to preserve the variable where possible. If the browser lacks support or a partial override conflicts with existing logical declarations, the hook restores that axis to its value when the lock began. Later changes to the variable won’t affect that axis.
+If the browser can’t read one axis of `overflow: var(...)`, the hook uses logical properties where possible. Otherwise it restores the computed value from when the lock began. That axis then stops tracking the variable.
 
 </details>
 
 ### Nested panels
 
-Suppose your drawer opens a second dialog. Give each panel its own hook. The most recently enabled panel gets to scroll. Close the dialog and you can scroll the drawer again.
+Give each independent panel its own hook. The last panel you enable takes priority. Closing it restores the previous lock.
 
-If both panels can open at the same time, use `enabled` to choose which one should scroll.
+If both panels open together, choose which one can scroll with `enabled`.
 
 ```tsx
 const parentProps = useScrollBlock({ enabled: open && !childOpen });
 const childProps = useScrollBlock({ enabled: childOpen });
 ```
 
-The page scrollbar stays hidden as long as any active panel requests it. Toggling `hideScrollBar` won’t change which panel can scroll.
+The page scrollbar stays hidden as long as any active panel requests it. Toggling `hideScrollBar` doesn’t affect priority.
 
 ### Content Security Policy
 
-The hook leaves page styles alone by default. With `hideScrollBar` enabled, it changes individual CSS properties through the CSSOM. This works with `style-src-attr 'none'` without a nonce or an extra stylesheet. The browser may reformat the `style` attribute. If your policy blocks inline styles, move the example’s sizing and overflow rules into your stylesheet.
+`hideScrollBar` updates individual CSS properties and works with `style-src-attr 'none'`. If your policy blocks inline styles, move the example’s CSS into a stylesheet.
 
 ## Behavior and limits
 
-**Can people still zoom?** Yes. Pinch to zoom and Ctrl + wheel still work.
-
-**Why did the page move when I focused a field?** Moving focus or calling `scrollIntoView()` can move the page, even with `hideScrollBar`. Your app still manages focus and the layout around the on-screen keyboard.
-
-**Why did the first swipe stop?** Enable the lock before the swipe starts. If the hook misses `touchstart`, it may block the first movement until it knows the direction. If the browser already controls the gesture, the hook can’t cancel it.
-
-**Why won’t a list inside the panel scroll?** Check that the list has a height limit and `overflow: auto`. Then check that wheel and touch events reach the panel. If a React parent stops propagation during capture, the hook treats the gesture as outside the panel. Move `stopPropagation()` to the bubble phase. Native listeners that stop events at the window or call `stopImmediatePropagation()` can also interrupt capture.
-
-**Does this work with server rendering?** Yes. The hook starts listening when React mounts the enabled panel in the browser. Closing the last panel removes the listeners.
-
-<details>
-<summary>Other layouts and document boundaries</summary>
-
-- The hook handles right-to-left layouts, vertical writing modes, reversed flex layouts and fractional scroll positions. Swiping selected text follows the same rules as swiping anywhere else.
-- Fixed and absolutely positioned children can scroll their own content. The hook skips intermediate lists outside the child’s scroll chain.
-- Compatible ESM and CommonJS copies share locks in the same document. The order you enable panels determines priority, regardless of DOM nesting, focus or ARIA attributes.
-- Menus in open shadow roots can scroll. Iframes, separate documents and closed shadow roots need their own handling.
-
-</details>
+- **Zoom and focus.** Pinch zoom and Ctrl + wheel still work. Moving focus or calling `scrollIntoView()` can move the page.
+- **Touch.** Enable the lock before a swipe starts. Otherwise, the first movement may be blocked or the browser may keep scrolling.
+- **Event handlers.** Let events reach the panel during capture. If a parent needs `stopPropagation()`, call it during bubbling. Native listeners can interrupt capture with `stopImmediatePropagation()`.
+- **Layouts.** The hook supports horizontal lists, right-to-left text, vertical writing modes and reversed flex layouts.
+- **Server rendering.** The hook starts listening in the browser and removes its listeners when the last lock ends.
+- **Document boundaries.** Locks work within one document, including open shadow roots. Iframes and closed shadow roots need separate handling.
 
 ## Development
 
-To try the examples, run these commands with Node.js 24 and npm.
+Run the demo locally with Node.js 24 and npm.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the URL Vite prints. In **React portals**, turn on **Scroll lock** and try all three lists. **Inside** and **Portal** should scroll. **Outside** and the page should stay still. Press **Esc** to unlock the page. Open **Source** on any example to see its TypeScript and CSS.
+Open the URL Vite prints. Each example includes its React code and CSS under **Source**.
 
-To run the checks and build the package, use a second terminal.
+Run the checks in a second terminal. Build the library before Playwright so the tests use the current ESM and CommonJS files.
 
 ```sh
 npm run format:check
@@ -142,5 +125,3 @@ npx playwright install chromium firefox webkit
 npm run test:e2e
 npm pack
 ```
-
-The library build runs lint and type checking. Run it before Playwright so the nested panel test uses both current builds. Playwright checks wheel scrolling in Chromium, Firefox and WebKit and simulates touch gestures in Chromium. The test page in `e2e/app/` puts the portal host outside the React root.

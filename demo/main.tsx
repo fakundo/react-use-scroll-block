@@ -39,14 +39,13 @@ const OPTIONS: ApiRow[] = [
     name: 'enabled',
     type: 'boolean',
     defaultValue: 'true',
-    description: 'Pass your panel’s open state so the page can scroll again when the panel closes.',
+    description: 'Set to false to release this panel’s lock.',
   },
   {
     name: 'hideScrollBar',
     type: 'boolean',
     defaultValue: 'false',
-    description:
-      'Hide the page scrollbar and block keyboard scrolling on the page. The panel keeps its own scrollbar.',
+    description: 'Hide the page scrollbar and block keyboard scrolling on the page.',
   },
 ];
 
@@ -54,12 +53,12 @@ const RESULT: ApiRow[] = [
   {
     name: 'onWheelCapture',
     type: 'React.WheelEventHandler',
-    description: 'Tells the hook when someone uses a mouse wheel or trackpad inside the panel.',
+    description: 'Handles mouse wheel and trackpad input.',
   },
   {
     name: 'onTouchMoveCapture',
     type: 'React.TouchEventHandler',
-    description: 'Tells the hook when someone swipes inside the panel or one of its portals.',
+    description: 'Handles touch gestures.',
   },
 ];
 
@@ -80,7 +79,7 @@ const EXAMPLES = [
     title: 'React portals',
     tags: ['wheel', 'touch', 'createPortal'],
     description:
-      'With the lock on, try scrolling each list. Inside and Portal both move. Outside stays still. The portal works because React still sends its events through the panel.',
+      'Turn on Scroll lock and try all three lists. Inside and Portal scroll. Outside stays put.',
     Component: PortalExample,
     ...getSource('PortalLists'),
   },
@@ -89,7 +88,7 @@ const EXAMPLES = [
     title: 'Nested scroll areas',
     tags: ['scroll chaining', 'boundaries'],
     description:
-      'Scroll down to the last chapter, then keep going. The handbook scrolls to the appendix. Once you reach the end of the handbook, the page behind it stays put.',
+      'Scroll past the last chapter to reach the appendix. With the lock on, scrolling stops at the end of the handbook.',
     Component: NestedLists,
     ...getSource('NestedLists'),
   },
@@ -98,7 +97,7 @@ const EXAMPLES = [
     title: 'Horizontal scrolling',
     tags: ['trackpad', 'RTL'],
     description:
-      'Swipe sideways across the colors, then try scrolling down over them. The palette moves sideways while the page stays still. Turn on “Right to left” and try again.',
+      'With the lock on, swipe across the colors. The palette moves sideways while the page stays still. Try “Right to left” too.',
     Component: Horizontal,
     ...getSource('Horizontal'),
   },
@@ -134,10 +133,8 @@ const Examples = () => {
     <section id="examples">
       <h2>Examples</h2>
       <p>
-        Try scrolling with <em>Scroll lock</em> off, then turn it on and repeat the same gesture.
-        Try <em>Hide page scrollbar</em> and watch the toolbar as the scrollbar disappears. Press{' '}
-        <em>Esc</em> or tap <em>Unlock</em> to move on. Open <em>Source</em> for the React code and
-        CSS.
+        Compare scrolling with <em>Scroll lock</em> on and off. Press <em>Esc</em> or tap{' '}
+        <em>Unlock</em> to release the lock. Open <em>Source</em> for the React code and CSS.
       </p>
       <div className="examples">
         {EXAMPLES.map(({ id, Component, ...example }) => {
@@ -168,7 +165,7 @@ const Examples = () => {
         <Example
           id="dialogs"
           title="Stacked dialogs"
-          description="Open Library and scroll a few items down. Open Collection and scroll its list. Close Collection and you’ll find Library right where you left it."
+          description="Scroll down in Library, then open Collection. Close it to resume scrolling Library where you left off."
           tags={['dialog', 'multiple locks']}
           {...getSource('Dialogs')}
         >
@@ -201,8 +198,8 @@ const Page = () => (
       <p className="eyebrow">react-use-scroll-block</p>
       <h1>useScrollBlock</h1>
       <p className="lead">
-        Scroll to the end of a dialog and keep going. Whether you use a mouse wheel, a trackpad or
-        your finger, the page behind it stays right where you left it.
+        Scroll a dialog or drawer without moving the page behind it. The hook handles wheel,
+        trackpad and touch gestures, including those inside React portals.
       </p>
       <p className="badge">React 18 &amp; 19 · TypeScript · ESM &amp; CommonJS</p>
       <nav className="toc" aria-label="Contents">
@@ -216,20 +213,10 @@ const Page = () => (
     <main>
       <section id="start">
         <h2>Getting started</h2>
+        <Code lang="bash">npm install react-use-scroll-block</Code>
         <p>
-          Want to try it first? Jump to the <a href="#portals">three lists</a> and turn on{' '}
-          <em>Scroll lock</em>.
-        </p>
-        <p>
-          To use the hook in your app, run <code>npm ci</code> and <code>npm pack</code> in the
-          package directory. Then run this command in your app, adjusting the path to the archive.
-        </p>
-        <Code lang="bash">
-          npm install ../react-use-scroll-block/react-use-scroll-block-0.1.0.tgz
-        </Code>
-        <p>
-          Pass the same <code>open</code> flag you use to show the panel. Spread the returned props
-          on the panel itself. You can keep your existing markup and ref.
+          Pass the panel’s open state to <code>enabled</code>. Spread the returned props on the
+          scrollable element.
         </p>
         <Code>{USAGE}</Code>
       </section>
@@ -239,36 +226,26 @@ const Page = () => (
       <section id="how">
         <h2>How it works</h2>
         <ol className="steps">
+          <li>When the panel opens, the hook listens for wheel and touch events.</li>
           <li>
-            <strong>Open the panel.</strong> The hook starts listening for mouse wheel, trackpad and
-            touch gestures on the page.
+            When a list reaches either end, the panel can keep scrolling. Scrolling stops at the
+            panel’s edge.
           </li>
-          <li>
-            <strong>Scroll a list.</strong> React sends the event through the panel, even when
-            you’ve used <code>createPortal</code> to display the list elsewhere.
-          </li>
-          <li>
-            <strong>Reach the last item.</strong> If the panel has more content below the list, you
-            can keep scrolling through it. Scrolling stops at the edge of the panel.
-          </li>
-          <li>
-            <strong>Close the panel.</strong> The previous panel can scroll again. Once you close
-            the last panel, the hook removes its listeners and the page scrolls as usual.
-          </li>
+          <li>When the last panel closes, the page scrolls as usual.</li>
         </ol>
         <div className="compare">
           <div>
             <h3>A menu inside a drawer</h3>
             <p>
-              Call the hook once on the drawer. A menu it renders through a portal can scroll
-              without a second hook.
+              One hook covers both. React sends the menu’s events through the drawer even when you
+              render the menu with <code>createPortal</code>.
             </p>
           </div>
           <div>
             <h3>A dialog on top of a drawer</h3>
             <p>
-              Give each panel its own hook. The last one you enable gets to scroll. If both open
-              together, use <code>enabled</code> to choose which one.
+              Give each panel its own hook. The last one you enable takes priority. Closing it
+              restores the previous lock.
             </p>
           </div>
         </div>
@@ -282,22 +259,19 @@ const child = useScrollBlock({ enabled: childOpen });`}</Code>
           <code>useScrollBlock(options?)</code>
         </h3>
         <p>
-          If the panel only mounts while open, call <code>useScrollBlock()</code>. If it stays
-          mounted while hidden, pass its open state to <code>enabled</code>. The options type is{' '}
-          <code>UseScrollBlockOptions</code>.
+          If the panel unmounts when closed, you can call <code>useScrollBlock()</code> without
+          options. The options type is <code>UseScrollBlockOptions</code>.
         </p>
         <ApiTable rows={OPTIONS} />
         <h3>
           <code>ScrollBlockProps</code>
         </h3>
         <p>
-          The hook returns two stable event handlers. Pass both to the same DOM element. They also
-          cover menus that the panel renders through a portal.
+          Attach both handlers to the same DOM element. Their references stay stable across renders.
         </p>
         <ApiTable rows={RESULT} />
         <p>
-          Already using <code>onWheelCapture</code>? Call both handlers in one function. Otherwise,
-          the last prop in your JSX overwrites the first.
+          Already using <code>onWheelCapture</code>? Call both handlers together.
         </p>
         <Code>{`const scrollProps = useScrollBlock();
 
@@ -314,71 +288,49 @@ return (
 
       <section id="styling">
         <h2>Styling</h2>
-        <p>
-          If the panel grows to fit all its content, there’s nothing inside it to scroll. Give it a
-          maximum height and let the browser scroll the extra content.
-        </p>
+        <p>Limit the panel’s height so long content can scroll.</p>
         <Code lang="css">{`.panel {
   max-height: 60vh;
   overflow-y: auto;
 }`}</Code>
         <p>
-          The page scrollbar stays visible by default. With <code>hideScrollBar: true</code>, the
-          hook sets <code>overflow: hidden</code> on whichever element controls page scrolling,{' '}
-          <code>html</code> or <code>body</code>. If the vertical scrollbar takes up space, the hook
-          reserves its width with <code>scrollbar-gutter: stable</code> to prevent a sideways jump.
+          The page scrollbar stays visible by default. If you hide it, the hook uses{' '}
+          <code>scrollbar-gutter: stable</code> to reserve its width when needed.
         </p>
         <p>
-          The scrollbar stays hidden as long as any open panel requests it. After that, the hook
-          restores the original values of the properties it changed. Any edits you made to those
-          properties while the scrollbar was hidden are lost.
+          Once the last panel stops hiding the scrollbar, the hook restores the original inline
+          styles it changed. Edits to those properties during the lock are lost.
         </p>
       </section>
 
       <section id="support">
         <h2>Browser support</h2>
-        <p>
-          We test wheel scrolling in Chromium, Firefox and WebKit. The swipe tests run in Chromium.
-          Try the examples on the phones and tablets your audience uses, too.
-        </p>
-        <p>
-          You can use the hook with server rendering. It starts listening for gestures when React
-          mounts the enabled panel in the browser.
-        </p>
+        <p>We test wheel scrolling in Chromium, Firefox and WebKit, and swipes in Chromium.</p>
+        <p>Server rendering is supported. The hook only listens for events in the browser.</p>
       </section>
 
       <section id="limitations">
         <h2>Limitations</h2>
         <ul className="notes">
           <li>
-            By default you can still scroll the page with the keyboard or drag its scrollbar. Hiding
-            the scrollbar blocks both. Focus and programmatic scrolling can still move the page.
+            Keyboard scrolling and scrollbar dragging work unless you hide the page scrollbar. Focus
+            changes and scripts can still move the page.
           </li>
           <li>
-            Browsers without <code>scrollbar-gutter</code> support may shift content. In horizontal
-            writing modes, hiding a horizontal scrollbar can change the available height. For a
-            fixed panel spanning the viewport, prefer <code>inset-inline: 0</code> to{' '}
-            <code>width: 100vw</code>, which can change when a gutter is reserved.
+            Hiding the scrollbar can shift content in browsers without <code>scrollbar-gutter</code>{' '}
+            support. For full-width fixed panels, use <code>inset-inline: 0</code> to avoid width
+            changes with <code>100vw</code>.
+          </li>
+          <li>Pinch zoom and Ctrl + wheel still work.</li>
+          <li>
+            Enable the lock before a swipe starts. Otherwise, the first movement may be blocked or
+            the browser may keep scrolling.
           </li>
           <li>
-            Pinch zoom and Ctrl + wheel stay available. A gesture that the browser has already taken
-            over may continue scrolling.
+            Let events reach the panel during capture. If a parent needs{' '}
+            <code>stopPropagation()</code>, call it during bubbling.
           </li>
-          <li>
-            Turn the lock on before a swipe starts. If the hook misses the start of a swipe, it may
-            block the first movement until it knows the direction.
-          </li>
-          <li>
-            Let wheel and touch events reach the panel. If a parent needs to call{' '}
-            <code>stopPropagation()</code>, do it while the event bubbles back up.
-          </li>
-          <li>
-            Native handlers that stop events at the window or call{' '}
-            <code>stopImmediatePropagation()</code> can interrupt capture.
-          </li>
-          <li>
-            Each document has its own locks. Iframes and closed shadow roots need separate handling.
-          </li>
+          <li>Iframes and closed shadow roots need separate handling.</li>
         </ul>
       </section>
     </main>
