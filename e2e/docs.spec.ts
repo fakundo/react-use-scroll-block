@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { scrollTop, wheel } from './input';
+import { scrollTop, swipe, wheel } from './input';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/demo/');
@@ -24,7 +24,34 @@ test('exposes source and API tables on narrow screens', async ({ page }) => {
   await expect(page.locator('#api h2')).toBeInViewport();
   await expect(page.locator('#api table')).toHaveCount(2);
   await expect(page.locator('#api tr').filter({ hasText: 'hideScrollBar' })).toContainText('false');
+  const options = page.locator('#api table').first();
+  await expect(options.getByText('onWheelCapture', { exact: true })).toBeVisible();
+  await expect(options.getByText('onTouchMoveCapture', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
+test('reports capture callbacks with the lock on and off', async ({ page, browserName }) => {
+  const panel = page.locator('#portals');
+  const toggle = panel.getByRole('button', { name: 'Scroll lock' });
+  const inside = panel.getByRole('list', { name: 'Inside' });
+  const portal = panel.getByRole('list', { name: 'Portal' });
+  const callback = panel.locator('output');
+
+  await toggle.click();
+  expect(await wheel(page, portal, 60)).toBe(false);
+  await expect(callback).toContainText('onWheelCapture · lock on');
+  if (browserName === 'chromium') {
+    expect(await swipe(page, inside)).toBe(false);
+    await expect(callback).toContainText('onTouchMoveCapture · lock on');
+  }
+
+  await toggle.click();
+  expect(await wheel(page, inside, 60)).toBe(false);
+  await expect(callback).toContainText('onWheelCapture · lock off');
+  if (browserName === 'chromium') {
+    expect(await swipe(page, portal)).toBe(false);
+    await expect(callback).toContainText('onTouchMoveCapture · lock off');
+  }
 });
 
 test('locks the page, keeps the portal scrollable and releases with Escape', async ({ page }) => {

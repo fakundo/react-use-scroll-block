@@ -37,15 +37,14 @@ const List = ({
 );
 
 export const PortalLists = ({
-  enabled = true,
-  hideScrollBar,
   host,
+  ...options
 }: UseScrollBlockOptions & { host: HTMLElement }) => {
-  const scrollProps = useScrollBlock({ enabled, hideScrollBar });
+  const scrollProps = useScrollBlock(options);
 
   return (
     <>
-      <List title="Outside" blocked={enabled} capture />
+      <List title="Outside" blocked={options.enabled ?? true} capture />
       <div {...scrollProps}>
         <List title="Inside" blocked={false} />
         {createPortal(<List title="Portal" blocked={false} />, host)}
@@ -54,13 +53,25 @@ export const PortalLists = ({
   );
 };
 
-export const PortalExample = (props: UseScrollBlockOptions) => {
+export const PortalExample = (props: Pick<UseScrollBlockOptions, 'enabled' | 'hideScrollBar'>) => {
   const [host, setHost] = useState<HTMLDivElement | null>(null);
+  const [lastCallback, setLastCallback] = useState('None yet');
+  const lockState = props.enabled === false ? 'off' : 'on';
 
   return (
     <div className="lists">
-      {host && <PortalLists {...props} host={host} />}
+      {host && (
+        <PortalLists
+          {...props}
+          host={host}
+          onWheelCapture={() => setLastCallback(`onWheelCapture · lock ${lockState}`)}
+          onTouchMoveCapture={() => setLastCallback(`onTouchMoveCapture · lock ${lockState}`)}
+        />
+      )}
       <div ref={setHost} />
+      <output>
+        Last callback <code>{lastCallback}</code>
+      </output>
     </div>
   );
 };

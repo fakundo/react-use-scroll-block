@@ -47,14 +47,32 @@ If `host` is outside the drawer, `hidden` won’t hide the menu. Render the port
 
 ## API
 
-| Option          | Default | Description                                                       |
-| --------------- | ------- | ----------------------------------------------------------------- |
-| `enabled`       | `true`  | Set to `false` to release this panel’s lock.                      |
-| `hideScrollBar` | `false` | Hide the page scrollbar and block keyboard scrolling on the page. |
+| Option               | Default | Description                                                       |
+| -------------------- | ------- | ----------------------------------------------------------------- |
+| `enabled`            | `true`  | Set to `false` to release this panel’s lock.                      |
+| `hideScrollBar`      | `false` | Hide the page scrollbar and block keyboard scrolling on the page. |
+| `onWheelCapture`     | —       | Receive wheel and trackpad events during capture.                 |
+| `onTouchMoveCapture` | —       | Receive touch movement events during capture.                     |
 
-`useScrollBlock` returns two stable handlers, `onWheelCapture` and `onTouchMoveCapture`. Attach both to the same element. If you already handle either event, call both functions.
+`useScrollBlock` returns two handlers, `onWheelCapture` and `onTouchMoveCapture`. Spread both on the same element. Their references stay stable even when your callbacks change.
 
 TypeScript users can import `UseScrollBlockOptions` and `ScrollBlockProps`.
+
+### Using your own handlers
+
+If your panel already handles wheel or touch events, pass either callback or both to the hook. Setting the same props after `{...scrollProps}` on the element would overwrite the hook’s handlers.
+
+```tsx
+const scrollProps = useScrollBlock({
+  enabled: open,
+  onWheelCapture: handleWheel,
+  onTouchMoveCapture: handleTouchMove,
+});
+
+return <aside {...scrollProps}>{children}</aside>;
+```
+
+The hook checks the scroll lock first, then calls your handler with the same React event. Your handlers still run when `enabled` is `false`.
 
 ### Hiding the page scrollbar
 

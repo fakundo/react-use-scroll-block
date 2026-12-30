@@ -4,6 +4,21 @@
   gap: 12px;
 }
 
+.lists output {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.lists output code {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
 .list {
   --bar: #9386fa;
   border: 1px solid var(--border);

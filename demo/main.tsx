@@ -47,6 +47,16 @@ const OPTIONS: ApiRow[] = [
     defaultValue: 'false',
     description: 'Hide the page scrollbar and block keyboard scrolling on the page.',
   },
+  {
+    name: 'onWheelCapture',
+    type: 'React.WheelEventHandler',
+    description: 'Receive wheel and trackpad events during capture.',
+  },
+  {
+    name: 'onTouchMoveCapture',
+    type: 'React.TouchEventHandler',
+    description: 'Receive touch movement events during capture.',
+  },
 ];
 
 const RESULT: ApiRow[] = [
@@ -58,7 +68,7 @@ const RESULT: ApiRow[] = [
   {
     name: 'onTouchMoveCapture',
     type: 'React.TouchEventHandler',
-    description: 'Handles touch gestures.',
+    description: 'Handles touch movement.',
   },
 ];
 
@@ -79,7 +89,7 @@ const EXAMPLES = [
     title: 'React portals',
     tags: ['wheel', 'touch', 'createPortal'],
     description:
-      'Turn on Scroll lock and try all three lists. Inside and Portal scroll. Outside stays put.',
+      'With Scroll lock on, only Inside and Portal scroll. Try both lists with the lock on and off. The label below shows which callback ran last.',
     Component: PortalExample,
     ...getSource('PortalLists'),
   },
@@ -267,23 +277,27 @@ const child = useScrollBlock({ enabled: childOpen });`}</Code>
           <code>ScrollBlockProps</code>
         </h3>
         <p>
-          Attach both handlers to the same DOM element. Their references stay stable across renders.
+          Attach both handlers to the same DOM element. Their references stay stable even when your
+          callbacks change.
         </p>
         <ApiTable rows={RESULT} />
+        <h3>Using your own handlers</h3>
         <p>
-          Already using <code>onWheelCapture</code>? Call both handlers together.
+          Pass either callback or both to the hook. Setting the same props after{' '}
+          <code>{'{...scrollProps}'}</code> on the element would overwrite the hook’s handlers.
         </p>
-        <Code>{`const scrollProps = useScrollBlock();
+        <Code>{`const scrollProps = useScrollBlock({
+  enabled: open,
+  onWheelCapture: handleWheel,
+  onTouchMoveCapture: handleTouchMove,
+});
 
-return (
-  <div
-    {...scrollProps}
-    onWheelCapture={(event) => {
-      scrollProps.onWheelCapture(event);
-      handleWheel(event);
-    }}
-  />
-);`}</Code>
+return <section {...scrollProps}>{children}</section>;`}</Code>
+        <p>
+          The hook checks the scroll lock first, then calls your handler with the same React event.
+          Your handlers still run when <code>enabled</code> is <code>false</code>. Try it in the{' '}
+          <a href="#portals">React portals example</a>.
+        </p>
       </section>
 
       <section id="styling">
