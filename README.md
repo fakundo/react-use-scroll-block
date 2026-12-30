@@ -10,12 +10,8 @@ You’re halfway down a product list when you open the filters. You reach the la
 
 ## Installation
 
-All you need is React 18 or 19. The portal example also uses `react-dom`.
-
-Run `npm ci` and `npm pack` in this repository. Then install the archive from your app’s directory. This example assumes the two projects sit side by side.
-
 ```sh
-npm install ../react-use-scroll-block/react-use-scroll-block-0.1.0.tgz
+npm install react-use-scroll-block
 ```
 
 ## Usage
