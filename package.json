@@ -1,0 +1,96 @@
+{
+  "name": "react-use-scroll-block",
+  "version": "0.1.0",
+  "description": "A React hook that keeps wheel and touch scrolling inside a region, including its React portals.",
+  "keywords": [
+    "hook",
+    "modal",
+    "portal",
+    "react",
+    "scroll",
+    "scroll-lock",
+    "touch"
+  ],
+  "homepage": "https://fakundo.github.io/react-use-scroll-block/",
+  "bugs": {
+    "url": "https://github.com/fakundo/react-use-scroll-block/issues"
+  },
+  "license": "MIT",
+  "author": "Roman Samoylov (https://github.com/fakundo)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fakundo/react-use-scroll-block.git"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "dev": "vite --mode demo",
+    "build": "npm run lint && npm run typecheck && vite build",
+    "build:demo": "vite build --mode demo",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "prepack": "npm run build",
+    "prepublishOnly": "npm test",
+    "commitlint": "commitlint",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.2.3",
+    "@commitlint/config-conventional": "^21.2.3",
+    "@microsoft/api-extractor": "^7.59.4",
+    "@playwright/test": "1.63.0",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^26.6.4",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@typescript/typescript6": "^6.0.2",
+    "@vitejs/plugin-react": "^6.1.1",
+    "husky": "^9.1.7",
+    "jsdom": "^30.1.1",
+    "lint-staged": "^17.6.0",
+    "oxfmt": "^0.71.0",
+    "oxlint": "^1.86.0",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "shiki": "^4.5.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.1",
+    "vite-plugin-dts": "^5.1.1",
+    "vitest": "^5.0.2"
+  },
+  "peerDependencies": {
+    "react": "^18.0.0 || ^19.0.0"
+  },
+  "lint-staged": {
+    "*.{js,mjs,cjs,ts,tsx}": [
+      "oxfmt --no-error-on-unmatched-pattern",
+      "oxlint --no-error-on-unmatched-pattern"
+    ],
+    "*.{json,md,css,html,yml,yaml}": "oxfmt --no-error-on-unmatched-pattern"
+  }
+}

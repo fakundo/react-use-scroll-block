@@ -1,0 +1,39 @@
+.panel {
+  width: min(390px, 88vw);
+  padding: 20px;
+  color: var(--text);
+  background: var(--surface);
+  border-radius: 16px;
+  border: 1px solid var(--border);
+}
+.panel::backdrop {
+  background: rgb(20 18 42 / 45%);
+}
+.panel form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.panel .switch {
+  margin-bottom: 12px;
+}
+.panel ol {
+  margin: 0;
+  padding-left: 40px;
+  max-height: 40dvh;
+  overflow-y: auto;
+  border-block: 1px solid var(--border);
+}
+.panel li {
+  padding: 8px 0;
+}
+.panel li::marker {
+  color: var(--muted);
+}
+.panel > button {
+  margin-top: 16px;
+}
+.panel .panel {
+  width: min(330px, 80vw);
+}
