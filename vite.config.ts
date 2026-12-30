@@ -19,7 +19,10 @@ export default defineConfig(({ mode }) => {
       react(),
       dts({
         include: ['src'],
-        bundleTypes: true,
+        bundleTypes: {
+          // Use API Extractor's own standard library. TypeScript 7 omits lib.*.d.ts here.
+          invokeOptions: { typescriptCompilerFolder: undefined },
+        },
         afterBuild: () => {
           // The public entry only references React types, so both declaration formats match.
           copyFileSync('dist/index.d.ts', 'dist/index.d.cts');
