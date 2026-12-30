@@ -12,7 +12,7 @@ npm install react-use-scroll-block
 
 ## Usage
 
-Pass the drawer’s open state to `enabled`. Spread the returned props on the scrollable element.
+Call the hook before any early return. Spread its props on the drawer. The lock starts when the drawer mounts and ends when it unmounts, even if the component that called the hook stays mounted.
 
 ```tsx
 import { useScrollBlock } from 'react-use-scroll-block';
@@ -20,26 +20,30 @@ import { useScrollBlock } from 'react-use-scroll-block';
 type FilterDrawerProps = { open: boolean; children: React.ReactNode };
 
 export const FilterDrawer = ({ open, children }: FilterDrawerProps) => {
-  const scrollProps = useScrollBlock({ enabled: open });
+  const scrollProps = useScrollBlock();
+
+  if (!open) {
+    return null;
+  }
 
   return (
-    <aside {...scrollProps} hidden={!open} style={{ maxHeight: '60vh', overflow: 'auto' }}>
+    <aside {...scrollProps} style={{ maxHeight: '60vh', overflow: 'auto' }}>
       {children}
     </aside>
   );
 };
 ```
 
-Set a height limit and `overflow: auto` so the drawer can scroll. If it unmounts when closed, you can call `useScrollBlock()` without options.
+Set a height limit and `overflow: auto` so the drawer can scroll. If you keep it mounted and hide it with CSS or `hidden`, use `useScrollBlock({ enabled: open })`.
 
 ### React portals
 
 Use `createPortal` from `react-dom` to render a menu outside the drawer. It shares the drawer’s lock because it’s still a child in the React tree.
 
 ```tsx
-<aside {...scrollProps} hidden={!open} style={{ maxHeight: '60vh', overflow: 'auto' }}>
+<aside {...scrollProps} style={{ maxHeight: '60vh', overflow: 'auto' }}>
   {children}
-  {open && createPortal(<div style={{ maxHeight: 240, overflow: 'auto' }}>{menu}</div>, host)}
+  {createPortal(<div style={{ maxHeight: 240, overflow: 'auto' }}>{menu}</div>, host)}
 </aside>
 ```
 
@@ -54,9 +58,32 @@ If `host` is outside the drawer, `hidden` won’t hide the menu. Render the port
 | `onWheelCapture`     | —       | Receive wheel and trackpad events during capture.                 |
 | `onTouchMoveCapture` | —       | Receive touch movement events during capture.                     |
 
-`useScrollBlock` returns two handlers, `onWheelCapture` and `onTouchMoveCapture`. Spread both on the same element. Their references stay stable even when your callbacks change.
+`useScrollBlock` returns a callback `ref`, `onWheelCapture` and `onTouchMoveCapture`. Attach all three to one DOM element. Their references stay stable when your options change. A custom component must forward the ref and both handlers to that element.
 
 TypeScript users can import `UseScrollBlockOptions` and `ScrollBlockProps`.
+
+### Using your own ref
+
+If you already have a ref, combine it with the hook’s ref. Overwriting the hook’s ref prevents the lock from starting. Pass both the element and `null` through so the lock can release.
+
+```tsx
+const panelRef = useRef<HTMLDivElement | null>(null);
+const { ref: scrollRef, ...scrollProps } = useScrollBlock();
+
+const setPanelRef = useCallback(
+  (element: HTMLDivElement | null) => {
+    panelRef.current = element;
+    scrollRef(element);
+  },
+  [scrollRef],
+);
+
+return (
+  <div {...scrollProps} ref={setPanelRef}>
+    {children}
+  </div>
+);
+```
 
 ### Using your own handlers
 

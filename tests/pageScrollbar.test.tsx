@@ -1,11 +1,14 @@
 import { StrictMode } from 'react';
-import { cleanup, render, renderHook } from '@testing-library/react';
+import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useScrollBlock } from '../src';
 import type { UseScrollBlockOptions } from '../src';
 
 const root = document.documentElement;
 const { style } = root;
+
+const Panel = (options: UseScrollBlockOptions) => <div {...useScrollBlock(options)} />;
+
 const mockScrollbar = (width: number) =>
   vi.spyOn(root, 'clientWidth', 'get').mockReturnValue(window.innerWidth - width);
 
@@ -18,28 +21,22 @@ afterEach(() => {
 describe('hideScrollBar', () => {
   it('only measures and hides the scrollbar for an active request', () => {
     const measure = mockScrollbar(15);
-    const { result, rerender, unmount } = renderHook(
-      (options: UseScrollBlockOptions) => useScrollBlock(options),
-      { initialProps: {} },
-    );
-    const props = result.current;
+    const { rerender, unmount } = render(<Panel />);
 
-    rerender({ enabled: false, hideScrollBar: true });
+    rerender(<Panel enabled={false} hideScrollBar />);
     expect(measure).not.toHaveBeenCalled();
     expect(root.hasAttribute('style')).toBe(false);
 
-    rerender({ enabled: true, hideScrollBar: true });
+    rerender(<Panel enabled hideScrollBar />);
     expect(style.overflow).toBe('hidden');
     expect(style.scrollbarGutter).toBe('stable');
     expect(document.body.hasAttribute('style')).toBe(false);
-    expect(result.current).toBe(props);
 
-    rerender({ hideScrollBar: false });
+    rerender(<Panel hideScrollBar={false} />);
     expect(root.hasAttribute('style')).toBe(false);
-    expect(result.current).toBe(props);
 
-    rerender({ hideScrollBar: true });
-    rerender({ enabled: false, hideScrollBar: true });
+    rerender(<Panel hideScrollBar />);
+    rerender(<Panel enabled={false} hideScrollBar />);
     expect(root.hasAttribute('style')).toBe(false);
     expect(measure).toHaveBeenCalledTimes(2);
     unmount();
@@ -47,9 +44,7 @@ describe('hideScrollBar', () => {
 
   it('does not add a gutter when the scrollbar takes up no space', () => {
     mockScrollbar(0);
-    const { unmount } = renderHook(() => useScrollBlock({ hideScrollBar: true }), {
-      wrapper: StrictMode,
-    });
+    const { unmount } = render(<Panel hideScrollBar />, { wrapper: StrictMode });
 
     expect(style.overflow).toBe('hidden');
     expect(style.scrollbarGutter).toBe('');
@@ -60,7 +55,7 @@ describe('hideScrollBar', () => {
   it('preserves a gutter on both edges from a stylesheet', () => {
     const measure = mockScrollbar(15);
     render(<style>{'html { scrollbar-gutter: stable both-edges; }'}</style>);
-    const { unmount } = renderHook(() => useScrollBlock({ hideScrollBar: true }));
+    const { unmount } = render(<Panel hideScrollBar />);
 
     expect(measure).not.toHaveBeenCalled();
     expect(style.scrollbarGutter).toBe('');
@@ -75,7 +70,7 @@ describe('hideScrollBar', () => {
     style.color = 'red';
     const setAttribute = vi.spyOn(root, 'setAttribute');
     const setCssText = vi.spyOn(style, 'cssText', 'set');
-    const { unmount } = renderHook(() => useScrollBlock({ hideScrollBar: true }));
+    const { unmount } = render(<Panel hideScrollBar />);
 
     expect(style.overflow).toBe('hidden');
     expect(style.scrollbarGutter).toBe('stable');
@@ -92,7 +87,7 @@ describe('hideScrollBar', () => {
     mockScrollbar(15);
     style.setProperty('overflow', 'scroll', 'important');
     style.setProperty('scrollbar-gutter', 'auto', 'important');
-    const { unmount } = renderHook(() => useScrollBlock({ hideScrollBar: true }));
+    const { unmount } = render(<Panel hideScrollBar />);
 
     expect(style.overflow).toBe('hidden');
     expect(style.scrollbarGutter).toBe('stable');
@@ -108,7 +103,7 @@ describe('hideScrollBar', () => {
   it('discards edits to the properties it manages', () => {
     mockScrollbar(15);
     style.setProperty('scrollbar-gutter', 'auto', 'important');
-    const { unmount } = renderHook(() => useScrollBlock({ hideScrollBar: true }));
+    const { unmount } = render(<Panel hideScrollBar />);
 
     style.setProperty('overflow', 'hidden');
     style.scrollbarGutter = 'stable both-edges';
@@ -121,7 +116,7 @@ describe('hideScrollBar', () => {
 
   it('restores only the managed properties after the app removes the style attribute', () => {
     root.setAttribute('style', 'overflow: auto; color: red');
-    const { unmount } = renderHook(() => useScrollBlock({ hideScrollBar: true }));
+    const { unmount } = render(<Panel hideScrollBar />);
 
     root.removeAttribute('style');
     unmount();
@@ -133,7 +128,7 @@ describe('hideScrollBar', () => {
   it('retains additions and removals during the lock', () => {
     style.setProperty('color', 'red');
     style.setProperty('overflow', 'scroll');
-    const { unmount } = renderHook(() => useScrollBlock({ hideScrollBar: true }));
+    const { unmount } = render(<Panel hideScrollBar />);
 
     style.removeProperty('color');
     style.setProperty('--spacing', '4px', 'important');
@@ -147,7 +142,7 @@ describe('hideScrollBar', () => {
 
   it('leaves an existing empty style attribute in place', () => {
     root.setAttribute('style', '');
-    const { unmount } = renderHook(() => useScrollBlock({ hideScrollBar: true }));
+    const { unmount } = render(<Panel hideScrollBar />);
 
     unmount();
     expect(root.getAttribute('style')).toBe('');
@@ -157,7 +152,7 @@ describe('hideScrollBar', () => {
     mockScrollbar(15);
     style.overflow = 'scroll';
     style.scrollbarGutter = 'auto';
-    const { unmount } = renderHook(() => useScrollBlock({ hideScrollBar: true }));
+    const { unmount } = render(<Panel hideScrollBar />);
 
     style.removeProperty('overflow');
     style.removeProperty('scrollbar-gutter');
@@ -171,9 +166,9 @@ describe('hideScrollBar', () => {
     'only restores after the last request (parent first: %s)',
     (parentFirst) => {
       const measure = mockScrollbar(15);
-      const parent = renderHook(() => useScrollBlock({ hideScrollBar: true }));
-      const child = renderHook(() => useScrollBlock({ hideScrollBar: true }));
-      const other = renderHook(() => useScrollBlock());
+      const parent = render(<Panel hideScrollBar />);
+      const child = render(<Panel hideScrollBar />);
+      const other = render(<Panel />);
 
       expect(measure).toHaveBeenCalledTimes(1);
       (parentFirst ? parent : child).unmount();

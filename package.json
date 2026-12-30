@@ -1,6 +1,6 @@
 {
   "name": "react-use-scroll-block",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "A React hook that keeps wheel and touch scrolling inside a region, including its React portals.",
   "keywords": [
     "hook",

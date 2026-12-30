@@ -24,10 +24,14 @@ import { useScrollBlock } from 'react-use-scroll-block';
 type PanelProps = { open: boolean; children: React.ReactNode };
 
 export const Panel = ({ open, children }: PanelProps) => {
-  const scrollProps = useScrollBlock({ enabled: open });
+  const scrollProps = useScrollBlock();
+
+  if (!open) {
+    return null;
+  }
 
   return (
-    <section {...scrollProps} hidden={!open} style={{ maxHeight: '60vh', overflow: 'auto' }}>
+    <section {...scrollProps} style={{ maxHeight: '60vh', overflow: 'auto' }}>
       {children}
     </section>
   );
@@ -60,6 +64,11 @@ const OPTIONS: ApiRow[] = [
 ];
 
 const RESULT: ApiRow[] = [
+  {
+    name: 'ref',
+    type: 'React.RefCallback<Element>',
+    description: 'Starts the lock when the panel mounts and releases it when it unmounts.',
+  },
   {
     name: 'onWheelCapture',
     type: 'React.WheelEventHandler',
@@ -225,8 +234,8 @@ const Page = () => (
         <h2>Getting started</h2>
         <Code lang="bash">npm install react-use-scroll-block</Code>
         <p>
-          Pass the panel’s open state to <code>enabled</code>. Spread the returned props on the
-          scrollable element.
+          Call the hook before any early return. Spread its props on the panel. The page can scroll
+          again as soon as the panel unmounts.
         </p>
         <Code>{USAGE}</Code>
       </section>
@@ -269,16 +278,18 @@ const child = useScrollBlock({ enabled: childOpen });`}</Code>
           <code>useScrollBlock(options?)</code>
         </h3>
         <p>
-          If the panel unmounts when closed, you can call <code>useScrollBlock()</code> without
-          options. The options type is <code>UseScrollBlockOptions</code>.
+          If you hide the panel with CSS or <code>hidden</code>, it stays mounted. Pass its open
+          state to <code>enabled</code> to release the lock while it’s hidden. The options type is{' '}
+          <code>UseScrollBlockOptions</code>.
         </p>
         <ApiTable rows={OPTIONS} />
         <h3>
           <code>ScrollBlockProps</code>
         </h3>
         <p>
-          Attach both handlers to the same DOM element. Their references stay stable even when your
-          callbacks change.
+          Attach the ref and both handlers to the same DOM element. Their references stay stable
+          when your options change. If you already have a ref, combine both refs as shown in the{' '}
+          <a href="#dialogs">dialog example</a>.
         </p>
         <ApiTable rows={RESULT} />
         <h3>Using your own handlers</h3>

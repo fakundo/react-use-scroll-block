@@ -27,6 +27,8 @@ test('exposes source and API tables on narrow screens', async ({ page }) => {
   const options = page.locator('#api table').first();
   await expect(options.getByText('onWheelCapture', { exact: true })).toBeVisible();
   await expect(options.getByText('onTouchMoveCapture', { exact: true })).toBeVisible();
+  const result = page.locator('#api table').last();
+  await expect(result.getByText('ref', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
 

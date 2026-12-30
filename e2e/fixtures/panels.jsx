@@ -6,16 +6,11 @@ import { useScrollBlock as useChildLock } from '../../dist/index.cjs';
 
 const list = { width: 200, height: 110, overflow: 'auto' };
 
-const Child = () => (
-  <div id="child" {...useChildLock({ hideScrollBar: true })} style={list}>
-    <div style={{ height: 800 }}>Child</div>
-  </div>
-);
-
 const Panels = () => {
   const [open, setOpen] = useState(false);
   const [hideScrollBar, setHideScrollBar] = useState(false);
-  const props = useParentLock({ hideScrollBar });
+  const parentProps = useParentLock({ hideScrollBar });
+  const childProps = useChildLock({ hideScrollBar: true });
 
   return (
     <>
@@ -28,9 +23,15 @@ const Panels = () => {
         />
         Hide page scrollbar from parent
       </label>
-      <div id="parent" {...props} style={list}>
+      <div id="parent" {...parentProps} style={list}>
         <div style={{ height: 800 }}>Parent</div>
-        {open && createPortal(<Child />, document.body)}
+        {open &&
+          createPortal(
+            <div id="child" {...childProps} style={list}>
+              <div style={{ height: 800 }}>Child</div>
+            </div>,
+            document.body,
+          )}
       </div>
     </>
   );

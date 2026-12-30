@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useCallback, useId, useRef, useState } from 'react';
 import { useScrollBlock } from '../../src';
 import './Dialogs.css';
 
@@ -8,16 +8,24 @@ interface PanelProps {
 }
 
 const Panel = ({ title, children }: PanelProps) => {
-  const ref = useRef<HTMLDialogElement>(null);
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
   const titleId = useId();
   const [open, setOpen] = useState(false);
   const [hideScrollBar, setHideScrollBar] = useState(false);
-  const scrollProps = useScrollBlock({ enabled: open, hideScrollBar });
+  const { ref: scrollRef, ...scrollProps } = useScrollBlock({ enabled: open, hideScrollBar });
+
+  const setDialogRef = useCallback(
+    (element: HTMLDialogElement | null) => {
+      dialogRef.current = element;
+      scrollRef(element);
+    },
+    [scrollRef],
+  );
 
   const handleOpen = (ev: React.MouseEvent<HTMLButtonElement>) => {
     // Let the native dialog restore focus even when a click leaves the button unfocused.
     ev.currentTarget.focus({ preventScroll: true });
-    ref.current?.showModal();
+    dialogRef.current?.showModal();
     setOpen(true);
   };
 
@@ -35,7 +43,7 @@ const Panel = ({ title, children }: PanelProps) => {
       <dialog
         {...scrollProps}
         className="panel"
-        ref={ref}
+        ref={setDialogRef}
         aria-labelledby={titleId}
         onClose={handleClose}
       >

@@ -1,8 +1,8 @@
-import { createRef, StrictMode, Suspense, useState } from 'react';
+import { StrictMode, Suspense, useCallback, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createPortal } from 'react-dom';
 import { cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
-import { useScrollBlock } from '../src';
+import { useScrollBlock, type UseScrollBlockOptions } from '../src';
 
 const Region = ({ enabled, children }: { enabled?: boolean; children: React.ReactNode }) => {
   const scrollProps = useScrollBlock({ enabled });
@@ -27,16 +27,38 @@ afterEach(() => {
 });
 
 describe('useScrollBlock', () => {
-  it('registers only while enabled', () => {
-    const { rerender, unmount } = renderHook(({ enabled }) => useScrollBlock({ enabled }), {
-      initialProps: { enabled: false },
-    });
+  it('locks only while the panel is mounted and enabled', () => {
+    const Panel = ({ open, enabled = true }: { open: boolean; enabled?: boolean }) => {
+      const props = useScrollBlock({ enabled, hideScrollBar: true });
+      return open ? <div {...props}>Panel</div> : null;
+    };
+    const { rerender, unmount } = render(<Panel open={false} />, { wrapper: StrictMode });
+    const { style } = document.documentElement;
+
     expect(wheel(document.body, 40)).toBe(true);
-    rerender({ enabled: true });
+    expect(style.overflow).toBe('');
+
+    const listen = vi.spyOn(window, 'addEventListener');
+    rerender(<Panel open enabled={false} />);
+    expect(listen.mock.calls.some(([event]) => event === 'wheel')).toBe(false);
+    expect(wheel(document.body, 40)).toBe(true);
+    expect(style.overflow).toBe('');
+
+    rerender(<Panel open />);
     expect(wheel(document.body, 40)).toBe(false);
-    rerender({ enabled: false });
+    expect(style.overflow).toBe('hidden');
+
+    rerender(<Panel open={false} />);
     expect(wheel(document.body, 40)).toBe(true);
+    expect(style.overflow).toBe('');
+
+    rerender(<Panel open />);
+    expect(wheel(document.body, 40)).toBe(false);
+    expect(style.overflow).toBe('hidden');
+
     unmount();
+    expect(wheel(document.body, 40)).toBe(true);
+    expect(style.overflow).toBe('');
   });
 
   it.each([false, true])(
@@ -58,35 +80,62 @@ describe('useScrollBlock', () => {
     },
   );
 
-  it('keeps stable capture props and releases the default lock on disable and unmount', () => {
+  it('keeps the ref and handlers stable and releases the lock when the owner unmounts', () => {
     const { result, rerender, unmount } = renderHook(
-      ({ enabled }: { enabled?: boolean }) => useScrollBlock({ enabled }),
+      (options: UseScrollBlockOptions) => useScrollBlock(options),
       { initialProps: {} },
     );
     const props = result.current;
-    expect(Object.keys(props).sort()).toEqual(['onTouchMoveCapture', 'onWheelCapture']);
-    expect(wheel(document.body, 40)).toBe(false);
-    rerender({ enabled: false });
+    expect(Object.keys(props).sort()).toEqual(['onTouchMoveCapture', 'onWheelCapture', 'ref']);
     expect(wheel(document.body, 40)).toBe(true);
-    rerender({ enabled: true });
-    expect(result.current).toBe(props);
+
+    render(<div {...props}>Panel</div>);
     expect(wheel(document.body, 40)).toBe(false);
+
+    const onWheelCapture = vi.fn<React.WheelEventHandler>();
+    rerender({ enabled: false, onWheelCapture });
+    expect(result.current).toBe(props);
+    wheel(screen.getByText('Panel'), 40);
+    expect(onWheelCapture).toHaveBeenCalledOnce();
+    expect(wheel(document.body, 40)).toBe(true);
+
+    rerender({ enabled: true, hideScrollBar: true });
+    expect(result.current).toBe(props);
+    wheel(screen.getByText('Panel'), 40);
+    expect(onWheelCapture).toHaveBeenCalledOnce();
+    expect(wheel(document.body, 40)).toBe(false);
+    expect(document.documentElement.style.overflow).toBe('hidden');
+
     unmount();
     expect(wheel(document.body, 40)).toBe(true);
+    expect(document.documentElement.style.overflow).toBe('');
   });
 
-  it('leaves the consumer ref intact when the handlers are spread after it', () => {
-    const ref = createRef<HTMLDivElement>();
-    const Panel = () => (
-      <div ref={ref} {...useScrollBlock()}>
-        Panel
-      </div>
-    );
+  it('supports combining the panel ref with a consumer ref', () => {
+    const consumerRef = vi.fn<React.RefCallback<HTMLDivElement>>();
+    const Panel = () => {
+      const { ref, ...props } = useScrollBlock();
+      const setRef = useCallback(
+        (element: HTMLDivElement | null) => {
+          consumerRef(element);
+          ref(element);
+        },
+        [ref],
+      );
+
+      return (
+        <div {...props} ref={setRef}>
+          Panel
+        </div>
+      );
+    };
     const { unmount } = render(<Panel />);
 
-    expect(ref.current).toBe(screen.getByText('Panel'));
+    expect(consumerRef).toHaveBeenLastCalledWith(screen.getByText('Panel'));
+    expect(wheel(document.body, 40)).toBe(false);
     unmount();
-    expect(ref.current).toBeNull();
+    expect(consumerRef).toHaveBeenLastCalledWith(null);
+    expect(wheel(document.body, 40)).toBe(true);
   });
 
   it('stops at the React boundary, even when a DOM ancestor could scroll', () => {

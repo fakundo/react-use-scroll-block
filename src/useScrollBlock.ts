@@ -4,22 +4,50 @@ import { hidePageScrollBar } from './pageScrollbar';
 import { acquireScrollLock } from './scrollLockManager';
 
 export interface ScrollBlockProps {
+  ref: React.RefCallback<Element>;
   onWheelCapture: React.WheelEventHandler;
   onTouchMoveCapture: React.TouchEventHandler;
 }
 
-export interface UseScrollBlockOptions extends Partial<ScrollBlockProps> {
+export interface UseScrollBlockOptions extends Partial<Omit<ScrollBlockProps, 'ref'>> {
   /** Lock outside scrolling while mounted. Defaults to true. */
   enabled?: boolean;
   /** Hide the page scrollbar while the lock is active. Defaults to false. */
   hideScrollBar?: boolean;
 }
 
+interface Region {
+  isMounted: boolean;
+  enabled: boolean;
+  hideScrollBar: boolean;
+  lock?: ReturnType<typeof acquireScrollLock>;
+  restoreScrollBar?: () => void;
+}
+
 const useIsomorphicEffect = typeof document === 'undefined' ? useEffect : useLayoutEffect;
+
+const syncRegion = (region: Region) => {
+  const isActive = region.isMounted && region.enabled;
+
+  if (isActive) {
+    region.lock ??= acquireScrollLock();
+  } else {
+    region.lock?.release();
+    region.lock = undefined;
+  }
+
+  if (isActive && region.hideScrollBar) {
+    region.restoreScrollBar ??= hidePageScrollBar();
+  } else {
+    region.restoreScrollBar?.();
+    region.restoreScrollBar = undefined;
+  }
+};
 
 /**
  * Keep wheel and touch scrolling inside a React subtree, including its portals.
- * Spread the returned props on a DOM element and disable the lock while it is hidden.
+ * Spread all returned props on one DOM element. Its ref starts and releases the lock.
+ * Set enabled to false while the element is hidden but still mounted.
  * Optional capture handlers run after the lock check, even when the lock is disabled.
  */
 export const useScrollBlock = ({
@@ -28,42 +56,48 @@ export const useScrollBlock = ({
   onWheelCapture,
   onTouchMoveCapture,
 }: UseScrollBlockOptions = {}): ScrollBlockProps => {
-  const lockRef = useRef<ReturnType<typeof acquireScrollLock> | undefined>(undefined);
+  const regionRef = useRef<Region>({ isMounted: false, enabled: false, hideScrollBar: false });
   const handlersRef = useRef({ onWheelCapture, onTouchMoveCapture });
-  const shouldHideScrollBar = enabled && hideScrollBar;
 
   useIsomorphicEffect(() => {
     handlersRef.current = { onWheelCapture, onTouchMoveCapture };
   }, [onWheelCapture, onTouchMoveCapture]);
 
   useIsomorphicEffect(() => {
-    if (!enabled) {
-      return undefined;
-    }
-
-    const lock = acquireScrollLock();
-    lockRef.current = lock;
+    const region = regionRef.current;
+    region.enabled = enabled;
+    syncRegion(region);
 
     return () => {
-      lockRef.current = undefined;
-      lock.release();
+      region.enabled = false;
+      syncRegion(region);
     };
   }, [enabled]);
 
   useIsomorphicEffect(() => {
-    if (shouldHideScrollBar) {
-      return hidePageScrollBar();
-    }
-  }, [shouldHideScrollBar]);
+    const region = regionRef.current;
+    region.hideScrollBar = hideScrollBar;
+    syncRegion(region);
+
+    return () => {
+      region.hideScrollBar = false;
+      syncRegion(region);
+    };
+  }, [hideScrollBar]);
 
   return useMemo<ScrollBlockProps>(
     () => ({
+      ref: (element) => {
+        const region = regionRef.current;
+        region.isMounted = element !== null;
+        syncRegion(region);
+      },
       onWheelCapture: (ev) => {
-        lockRef.current?.handleCapture(ev.nativeEvent, ev.currentTarget);
+        regionRef.current.lock?.handleCapture(ev.nativeEvent, ev.currentTarget);
         handlersRef.current.onWheelCapture?.(ev);
       },
       onTouchMoveCapture: (ev) => {
-        lockRef.current?.handleCapture(ev.nativeEvent, ev.currentTarget);
+        regionRef.current.lock?.handleCapture(ev.nativeEvent, ev.currentTarget);
         handlersRef.current.onTouchMoveCapture?.(ev);
       },
     }),
