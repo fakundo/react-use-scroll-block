@@ -1,12 +1,8 @@
 # react-use-scroll-block
 
-**Scroll a dialog or drawer without losing your place on the page.**
+**[Demo and docs](https://fakundo.github.io/react-use-scroll-block/)**
 
-You’re halfway down a product list when you open the filters. You reach the last filter and keep swiping. The products behind the drawer stay put, so you can close it and pick up where you left off.
-
-`useScrollBlock` keeps mouse wheel, trackpad and touch scrolling inside your panel, including menus rendered through React portals. The page scrollbar stays visible by default.
-
-[Get started](#usage) · [Try the demo locally](#development) · [API](#api)
+`useScrollBlock` keeps mouse wheel, trackpad and touch scrolling inside your panel, including menus rendered through React portals.
 
 ## Installation
 
