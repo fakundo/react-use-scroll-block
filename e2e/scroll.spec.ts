@@ -268,27 +268,41 @@ test('stays locked at a fractional scroll boundary after CSS zoom', async ({ pag
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
-test('handles reversed flex wrapping and vertical writing modes', async ({ page }) => {
-  const list = page.getByRole('list', { name: 'Inside' });
-  const checkReverse = async (css: string, horizontal = false) => {
-    await list.evaluate((el, cssText) => {
-      el.style.cssText = 'width:280px;' + cssText;
-      el.scrollTo(0, 0);
-    }, css);
-    const scroll = (delta: number) =>
-      horizontal ? wheel(page, list, 0, delta) : wheel(page, list, delta);
-    expect(await scroll(60)).toBe(true);
-    expect(await scroll(-60)).toBe(false);
-    await expect
-      .poll(() => list.evaluate((el, x) => (x ? el.scrollLeft : el.scrollTop), horizontal))
-      .toBeLessThan(0);
-  };
+// Give each layout a fresh page so wheel gestures cannot carry over between axes.
+test.describe('handles reversed flex wrapping and vertical writing modes', () => {
+  [
+    {
+      name: 'wrap-reverse',
+      layout: 'display: flex; flex-flow: row wrap-reverse; align-content: flex-start',
+    },
+    { name: 'vertical-rl', layout: 'writing-mode: vertical-rl', horizontal: true },
+    {
+      name: 'vertical-lr with RTL',
+      layout: 'writing-mode: vertical-lr; direction: rtl',
+      item: 'width: 80px; height: 900px',
+    },
+  ].forEach(({ name, layout, horizontal = false, item = 'width: 100%' }) => {
+    test(name, async ({ page }) => {
+      const list = page.getByRole('list', { name: 'Inside' });
+      await page.addStyleTag({
+        content: `
+          ol[aria-label="Inside"] { width: 280px; ${layout} }
+          ol[aria-label="Inside"] li { flex: none; ${item} }
+        `,
+      });
 
-  await page.addStyleTag({ content: 'li {flex:none; width:100%}' });
-  await checkReverse('display:flex;flex-flow:row wrap-reverse;align-content:flex-start');
-  await checkReverse('writing-mode:vertical-rl', true);
-  await page.addStyleTag({ content: 'li {width:80px;height:900px}' });
-  await checkReverse('writing-mode:vertical-lr;direction:rtl');
+      const offset = () => list.evaluate((el, x) => (x ? el.scrollLeft : el.scrollTop), horizontal);
+      const scroll = (delta: number) =>
+        horizontal ? wheel(page, list, 0, delta) : wheel(page, list, delta);
+
+      await list.evaluate((el) => el.scrollTo(0, 0));
+      await expect.poll(offset).toBe(0);
+      expect(await scroll(60), 'Block +60 at the start of the list').toBe(true);
+      expect(await offset()).toBe(0);
+      expect(await scroll(-60), 'Allow -60 into the list').toBe(false);
+      await expect.poll(offset).toBeLessThan(0);
+    });
+  });
 });
 
 test('keeps a small horizontal delta in Shift + wheel from exposing the background', async ({
